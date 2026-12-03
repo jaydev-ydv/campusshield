@@ -128,7 +128,11 @@ def test_report_with_no_category_is_not_visible_by_role_alone():
 def test_emergency_report_is_visible_and_manageable_by_security_and_icc():
     """Emergency reports route to security by default but must be visible and
     manageable by both security and ICC so both portals receive alerts and can act."""
-    ctx = context(routes_to_role=UserRole.SECURITY, is_emergency=True, requires_confidentiality=False)
+    ctx = context(
+        routes_to_role=UserRole.SECURITY,
+        is_emergency=True,
+        requires_confidentiality=False,
+    )
     assert can_view_report(principal(UserRole.SECURITY), ctx) is True
     assert can_view_report(principal(UserRole.ICC), ctx) is True
     assert can_view_narrative(principal(UserRole.SECURITY), ctx) is True

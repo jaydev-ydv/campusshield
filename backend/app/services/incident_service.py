@@ -39,7 +39,7 @@ from ..models.enums import (
 )
 from ..repositories.incident_repository import IncidentRepository, IncidentRow
 from ..repositories.report_repository import ReportRepository
-from ..security.authorization import can_view_narrative, can_view_report
+from ..security.authorization import can_manage_case, can_view_narrative, can_view_report
 from ..security.principal import Principal
 from .case_service import AssignmentView, CaseService
 from .triage_service import TriageService, TriageView
@@ -342,7 +342,7 @@ class IncidentService:
         caller gets a stated reason rather than a constraint violation — the same
         pattern `ReportRepository.attribute` uses for the anonymity trigger.
         """
-        responder, report = self._authorised_report(principal, public_ref)
+        responder, report = self._authorised_operational_report(principal, public_ref)
         now = now or datetime.now(timezone.utc)
 
         if not report.is_emergency:
@@ -377,7 +377,7 @@ class IncidentService:
         one column, and writing it here means the record of when a responder
         arrived cannot disagree with the state that says they did.
         """
-        responder, report = self._authorised_report(principal, public_ref)
+        responder, report = self._authorised_operational_report(principal, public_ref)
         now = now or datetime.now(timezone.utc)
 
         dispatch = self._incidents.current_dispatch(report.report_id)
@@ -438,7 +438,7 @@ class IncidentService:
         """
         if self._triage is None:
             raise NotFoundError("No suggestion to correct.")
-        responder, report = self._authorised_report(principal, public_ref)
+        responder, report = self._authorised_operational_report(principal, public_ref)
         self._triage.override_category(report, category_id, responder.user_id)
 
     def review_link(
@@ -452,19 +452,19 @@ class IncidentService:
         """
         if self._triage is None:
             raise NotFoundError("No link to review.")
-        responder, report = self._authorised_report(principal, public_ref)
+        responder, report = self._authorised_operational_report(principal, public_ref)
         visible = self._visible_report_ids(responder)
         self._triage.review_link(report, link_id, confirmed, responder.user_id, visible=visible)
 
     # -- shared ------------------------------------------------------------
 
-    def _authorised_report(self, principal: Principal | None, public_ref: str):
+    def _authorised_operational_report(self, principal: Principal | None, public_ref: str):
         responder = self._require_responder(principal)
         report = self._incidents.get_by_public_ref(public_ref)
         if report is None:
             raise NotFoundError("No such incident.")
         context = self._reports.access_context(report)
-        if not can_view_report(responder, context):
+        if not can_manage_case(responder, context):
             raise NotFoundError("No such incident.")
         return responder, report
 

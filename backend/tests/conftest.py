@@ -68,8 +68,18 @@ def _db_name(url: str) -> str:
 
 def _recreate_db(url: str, name: str) -> None:
     try:
-        subprocess.run(["dropdb", "--if-exists", name], check=False, capture_output=True)
-        created = subprocess.run(["createdb", name], capture_output=True, text=True)
+        subprocess.run(
+            ["dropdb", "--if-exists", "-w", name],
+            check=False,
+            capture_output=True,
+            stdin=subprocess.DEVNULL,
+        )
+        created = subprocess.run(
+            ["createdb", "-w", name],
+            capture_output=True,
+            text=True,
+            stdin=subprocess.DEVNULL,
+        )
         if created.returncode == 0:
             return
     except FileNotFoundError:
@@ -85,7 +95,12 @@ def _recreate_db(url: str, name: str) -> None:
 
 def _drop_db(url: str, name: str) -> None:
     try:
-        res = subprocess.run(["dropdb", "--if-exists", name], check=False, capture_output=True)
+        res = subprocess.run(
+            ["dropdb", "--if-exists", "-w", name],
+            check=False,
+            capture_output=True,
+            stdin=subprocess.DEVNULL,
+        )
         if res.returncode == 0:
             return
     except FileNotFoundError:

@@ -633,9 +633,18 @@ def test_a_student_cannot_raise_a_dispatch(client, users, report_payload):
 
 @pytest.mark.privacy
 def test_a_responder_from_the_wrong_role_cannot_dispatch(client, users, report_payload):
+    """Oversight-only roles (`admin`) cannot dispatch; operational roles (`security`, `icc`) can."""
+    created = emergency(client, users, report_payload)
+    response = client.post(dispatch_url(created["public_ref"]), headers=auth(users["admin"]))
+    assert response.status_code == 404
+
+
+def test_security_and_icc_can_both_dispatch_an_emergency_report(client, users, report_payload):
+    """Emergency reports sync across Security and ICC so either responder team can dispatch."""
     created = emergency(client, users, report_payload)
     response = client.post(dispatch_url(created["public_ref"]), headers=auth(users["security"]))
-    assert response.status_code == 404
+    assert response.status_code == 201
+    assert response.get_json()["state"] == "pending"
 
 
 def test_the_full_responder_sequence(client, users, report_payload):
