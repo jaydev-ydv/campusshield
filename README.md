@@ -9,152 +9,80 @@ CampusShield connects students with campus security and staff through an honest,
 ## Architecture Overview
 
 ```
-React (TypeScript + Vite + Tailwind CSS)
+React (TypeScript + Vite + Tailwind CSS + Leaflet)
    │
    ├─ Firebase Authentication (Web SDK)
    │     └─ ID Token (RS256 JWT)
    ▼
-Flask REST API (Python 3.10+)
+Spring Boot REST API (Java 21 + Maven)
    │
-   ├─ Firebase Admin SDK (Cryptographic Token Verification)
+   ├─ Firebase Admin SDK (Cryptographic Token Verification & Storage)
    │     └─ Resolves verified Firebase UID & institutional email
    ▼
-PostgreSQL (Source of truth for identities, roles, and cases)
+PostgreSQL (Multi-schema source of truth for identities, roles, reports, and cases)
    │
    ├─ identity.app_user (Role enforcement: student, security, icc, admin)
    ├─ core.report (Incident and concern records)
-   ├─ core.campus_location (Surveyed campus locations and coordinates)
-   ├─ ops.incident_case & ops.case_status (Case triage and lifecycle)
-   └─ ops.dispatch & ops.dispatch_assignment (Emergency dispatch)
+   ├─ core.campus_location (Campus locations and coordinates)
+   ├─ core.case_status_history & core.case_assignment (Case lifecycle)
+   └─ core.emergency_dispatch (Emergency dispatch)
 ```
 
 ### Core Security & Privacy Principles
 1. **Separation of Authentication and Authorization**:
    - **Firebase** answers: *"Who is this user?"*
    - **PostgreSQL** answers: *"What is this user's role and permission?"*
-2. **Server-Assigned Roles**: The client browser is never trusted to set a role. Self-registration always provisions a `student` account. Authority roles (`security`, `icc`, `admin`) are provisioned by institutions out-of-band.
-3. **Student Privacy**: By database schema constraint (`ck_app_user_student_has_no_name`), student accounts carry `display_name = NULL`. Display names are only stored for authority staff.
-4. **Anonymous Reporting Integrity**: Anonymous reports create zero rows in `identity.report_attribution`. They can only be accessed using an opaque one-time access token (`X-Report-Token`).
+2. **Server-Assigned Roles**: Self-registration always provisions a `student` account. Authority roles (`security`, `icc`, `admin`) are provisioned out-of-band in PostgreSQL.
+3. **Student Privacy**: By database schema constraint (`ck_app_user_student_has_no_name`), student accounts carry `display_name = NULL`.
+4. **Anonymous Reporting Integrity**: Anonymous reports create zero rows in `identity.report_attribution` and are tracked only via a one-time SHA-256-hashed access token (`X-Report-Token`).
 
 ---
 
 ## Technology Stack
 
-### Frontend
-- **Framework**: React 19 + TypeScript + Vite
-- **Styling**: Tailwind CSS v4 (institutional calm palette, responsive layout)
-- **Routing**: React Router v7 (SPA with client-side fallback)
-- **Maps**: Leaflet (direct DOM rendering, zero third-party telemetry, OSM tile provider)
-- **Testing**: Vitest + React Testing Library + jsdom
+### Backend (`backend-spring/`)
+- **Language & Framework**: Java 21, Spring Boot 3.4.3 (Spring Web, Spring Data JPA, Spring Security)
+- **Build Tool**: Maven (`pom.xml`)
+- **Database**: PostgreSQL / Neon PostgreSQL (`spring.jpa.hibernate.ddl-auto=none` — maps directly to existing schemas/tables)
+- **Auth & Storage**: Firebase Admin SDK (`9.4.3`) for authentication & Supabase Storage (private bucket) for evidence files
 
-### Backend
-- **Framework**: Flask 3.1 + Gunicorn (WSGI)
-- **Database**: PostgreSQL 15+ via SQLAlchemy 2.0 and Alembic (Flask-Migrate)
-- **Drivers**: `psycopg` (v3) and `psycopg2-binary`
-- **Validation**: Marshmallow (strict schema validation with `unknown = RAISE`)
-- **Authentication**: Firebase Admin SDK 7.5 (public-key signature verification)
-- **Rate Limiting**: Flask-Limiter
-- **Image Processing**: Pillow (metadata stripping, EXIF/GPS removal, and re-encoding)
-- **Testing**: Pytest + pytest-mock
+### Frontend (`frontend/`)
+- **Framework**: React 19 + TypeScript + Vite
+- **Styling**: Tailwind CSS v4
+- **Maps**: Leaflet
+- **Testing**: Vitest + React Testing Library + jsdom
 
 ---
 
 ## Quickstart
 
 ### 1. Prerequisites
-- **Node.js** 20+ and npm
-- **Python** 3.10+ (virtual environment recommended)
-- **PostgreSQL** 15+ running locally or in a managed cluster
+- **Java 21** and **Maven**
+- **Node.js 20+** and npm
+- **PostgreSQL 15+** with the existing CampusShield multi-schema database
 
-### 2. Environment Setup
-
-#### Backend (`backend/.env`):
-```env
-FLASK_ENV=development
-DATABASE_URL=postgresql://postgres:root@localhost:5432/campusshield
-TEST_DATABASE_URL=postgresql+psycopg://postgres:root@localhost:5432/campusshield_backend_test
-CAMPUS_TIMEZONE=Asia/Kolkata
-
-AUTH_PROVIDER=firebase
-FIREBASE_PROJECT_ID=your-firebase-project-id
-FIREBASE_CHECK_REVOKED=false
-
-STORAGE_PROVIDER=memory
-AUDIT_IP_PEPPER=devpepper0000000000000000000000000000
-REPORT_TOKEN_PEPPER=devpepper1111111111111111111111111111
-```
-
-#### Frontend (`frontend/.env`):
-```env
-VITE_FIREBASE_API_KEY=AIzaSy...
-VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=your-project
-VITE_FIREBASE_STORAGE_BUCKET=your-project.firebasestorage.app
-VITE_FIREBASE_MESSAGING_SENDER_ID=...
-VITE_FIREBASE_APP_ID=1:...
-VITE_API_BASE_URL=http://localhost:5000/api/v1
-```
-
-### 3. Database Migrations & Seed Data
+### 2. Run the Spring Boot Backend (`backend-spring/`)
+Copy [backend-spring/.env.example](backend-spring/.env.example) values into your environment (PowerShell example):
 ```powershell
-# Apply database migrations
-python -m alembic upgrade head
+cd backend-spring
+$env:SPRING_DATASOURCE_URL="jdbc:postgresql://localhost:5432/campusshield"
+$env:SPRING_DATASOURCE_USERNAME="postgres"
+$env:SPRING_DATASOURCE_PASSWORD="YOUR_PASSWORD"
+$env:FIREBASE_PROJECT_ID="your-firebase-project-id"
+$env:STORAGE_PROVIDER="supabase"
+$env:SUPABASE_URL="https://YOUR_PROJECT_ID.supabase.co"
+$env:SUPABASE_SECRET_KEY="YOUR_SUPABASE_SECRET_KEY"
+$env:SUPABASE_BUCKET="campusshield-evidence"
 
-# Seed synthetic demo campus locations for map pins
-python backend/scripts/seed_demo_campus_locations.py
+.\mvnw.cmd spring-boot:run
 ```
+The API listens on `http://localhost:8080`.
 
-### 4. Running Locally
-
-**Terminal 1 — Backend API**:
-```powershell
-python backend/run.py
-# Running on http://127.0.0.1:5000
-```
-
-**Terminal 2 — Frontend Application**:
+### 3. Run the React Frontend (`frontend/`)
+Ensure `VITE_API_BASE_URL=http://localhost:8080/api/v1` is set in `frontend/.env`, then:
 ```powershell
 cd frontend
+npm install
 npm run dev
-# Running on http://localhost:5173
 ```
-
----
-
-## Available Portals & Routes
-
-| URL Route | Access | Purpose |
-|---|---|---|
-| `/dashboard` | Authenticated | Main student/user overview and quick actions |
-| `/report` | Authenticated | 7-step wizard to file an identified or anonymous report |
-| `/reports` | Authenticated | "My Reports" tracking list for student's submissions |
-| `/reports/:ref` | Authenticated | Real-time status, timeline, and remarks for a case |
-| `/incidents` | Staff / Admin | Responder triage queue, interactive incident map, dispatch |
-| `/notifications` | Authenticated | Student status update inbox |
-| `/account` | Authenticated | Account profile, institutional email, and sign out |
-
----
-
-## Verification & Testing
-
-### Run All Backend Tests (581 tests)
-```powershell
-python -m pytest backend/tests/
-```
-
-### Run All Frontend Tests (354 tests)
-```powershell
-npm --prefix frontend test
-```
-
-### Typecheck & Production Build
-```powershell
-npm --prefix frontend run typecheck
-npm --prefix frontend run build
-```
-
-### Code Formatting & Linting
-```powershell
-npm --prefix frontend run lint
-ruff check backend
-```
+The UI runs on `http://localhost:5173`.

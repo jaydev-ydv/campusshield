@@ -14,40 +14,26 @@ firebase-service-account.json
 service-account*.json
 firebase-key*.json
 
-# Dependencies & Build Artifacts
+# Java / Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.jar
+*.war
+*.class
+
+# Frontend Dependencies & Build Artifacts
 node_modules/
 dist/
 coverage/
 *.tsbuildinfo
-
-# Python
-.venv/
-venv/
-__pycache__/
-*.pyc
-*.py[cod]
-*.egg-info/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
 
 # Database dumps — may contain real report narratives
 *.sql.gz
 *.dump
 dumps/
 
-# ML artifacts
-*.pkl
-*.joblib
-ml/models/
-/models/
-!backend/app/models/
-
 # OS / editor
 .DS_Store
 .idea/
 .vscode/
-
-# Claude Code local settings — machine-specific tool permissions, not
-# shared project configuration.
-.claude/
+*.iml

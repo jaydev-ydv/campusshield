@@ -1,0 +1,5 @@
+* text=auto
+backend-spring/mvnw text eol=lf
+*.sh text eol=lf
+backend-spring/mvnw.cmd text eol=crlf
+*.bat text eol=crlf

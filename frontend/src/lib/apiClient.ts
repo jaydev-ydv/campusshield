@@ -64,8 +64,8 @@ export interface ApiClientOptions {
   fetchImpl?: typeof fetch
 }
 
-const DEFAULT_BASE_URL =
-  (import.meta.env?.VITE_API_BASE_URL as string | undefined) ?? 'http://localhost:5000/api/v1'
+const envBaseUrl = (import.meta.env?.VITE_API_BASE_URL as string | undefined)?.trim()
+const DEFAULT_BASE_URL = envBaseUrl || 'http://localhost:8080/api/v1'
 
 export class ApiClient {
   private readonly baseUrl: string
