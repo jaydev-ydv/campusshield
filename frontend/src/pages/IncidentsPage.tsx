@@ -83,7 +83,7 @@ export function IncidentsPage() {
   // Empty = every open status. Narrows the queue; never widens past what the
   // server already scopes to this responder's routed role.
   const [statusFilter, setStatusFilter] = useState<CaseStatus[]>([])
-  const [sortBy, setSortBy] = useState<'priority' | 'recent'>('priority')
+  const [sortBy, setSortBy] = useState<'priority' | 'recent'>('recent')
 
   const [selectedRef, setSelectedRef] = useState<string | null>(null)
   const [detail, setDetail] = useState<IncidentDetail | null>(null)
@@ -381,8 +381,9 @@ export function IncidentsPage() {
               Active incidents
             </h1>
             <p className="text-ink-600 mt-1.5 text-sm leading-relaxed">
-              Reports routed to your role that are still open. Ordered by urgency, then by how
-              recently they arrived.
+              {sortBy === 'recent'
+                ? 'Reports routed to your role that are still open. Ordered newest first.'
+                : 'Reports routed to your role that are still open. Ordered by urgency, then by how recently they arrived.'}
             </p>
           </div>
 
@@ -537,7 +538,9 @@ export function IncidentsPage() {
                 {attentionCount === 1
                   ? 'One emergency report has not been acknowledged yet.'
                   : `${attentionCount} emergency reports have not been acknowledged yet.`}{' '}
-                They are sorted to the top of the queue below.
+                {sortBy === 'priority'
+                  ? 'They are sorted to the top of the queue below.'
+                  : 'Switch to Priority sort to group them at the top.'}
               </p>
             </Alert>
           </div>
@@ -603,19 +606,6 @@ export function IncidentsPage() {
             <span className="text-ink-500 text-xs font-medium">Sort:</span>
             <button
               type="button"
-              onClick={() => setSortBy('priority')}
-              aria-pressed={sortBy === 'priority'}
-              className={[
-                'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
-                sortBy === 'priority'
-                  ? 'bg-brand-700 text-white'
-                  : 'bg-ink-100 text-ink-700 hover:bg-ink-200',
-              ].join(' ')}
-            >
-              Priority
-            </button>
-            <button
-              type="button"
               onClick={() => setSortBy('recent')}
               aria-pressed={sortBy === 'recent'}
               className={[
@@ -626,6 +616,19 @@ export function IncidentsPage() {
               ].join(' ')}
             >
               Newest first
+            </button>
+            <button
+              type="button"
+              onClick={() => setSortBy('priority')}
+              aria-pressed={sortBy === 'priority'}
+              className={[
+                'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
+                sortBy === 'priority'
+                  ? 'bg-brand-700 text-white'
+                  : 'bg-ink-100 text-ink-700 hover:bg-ink-200',
+              ].join(' ')}
+            >
+              Priority
             </button>
           </div>
         </div>

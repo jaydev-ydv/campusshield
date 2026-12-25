@@ -835,19 +835,22 @@ describe('IncidentsPage — the queue status filter', () => {
     expect(within(filterGroup).queryByText('Withdrawn')).not.toBeInTheDocument()
   })
 
-  it('allows responders to switch between priority and newest-first sorting', async () => {
+  it('defaults to newest-first and allows responders to switch to priority sorting', async () => {
     const u = user()
     const { fetchImpl } = renderPage(responderRoutes([UNMAPPED_INCIDENT]))
     await screen.findByText('CS-2026-7QK4M2')
 
-    await u.click(screen.getByRole('button', { name: 'Newest first' }))
+    expect(
+      fetchImpl.calls.some(
+        (c) => c.url.includes('/incidents?') && c.url.includes('sort=recent'),
+      ),
+    ).toBe(true)
+
+    await u.click(screen.getByRole('button', { name: 'Priority' }))
 
     await waitFor(() => {
-      expect(
-        fetchImpl.calls.some(
-          (c) => c.url.includes('/incidents?') && c.url.includes('sort=recent'),
-        ),
-      ).toBe(true)
+      const latest = fetchImpl.calls.filter((c) => c.url.includes('/incidents?')).at(-1)
+      expect(latest?.url).not.toMatch(/sort=recent/)
     })
   })
 })
