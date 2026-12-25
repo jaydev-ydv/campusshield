@@ -124,14 +124,23 @@ public class IncidentService {
 
     @Transactional(readOnly = true)
     public IncidentQueue queue(AppPrincipal principal, int limit, int offset, List<ReportStatus> statuses) {
+        return queue(principal, limit, offset, statuses, "priority");
+    }
+
+    @Transactional(readOnly = true)
+    public IncidentQueue queue(
+            AppPrincipal principal, int limit, int offset, List<ReportStatus> statuses, String sort) {
         requireResponder(principal);
         boolean isAdmin = principal.role() == UserRole.ADMIN;
         boolean hasFilter = statuses != null && !statuses.isEmpty();
         List<ReportStatus> filterList = hasFilter ? statuses : List.of(ReportStatus.SUBMITTED);
         PageRequest page = PageRequest.of(offset / limit, limit);
 
-        List<ReportEntity> reports = reportRepository.findVisibleIncidents(
-                principal.role(), isAdmin, CLOSED_STATUSES, hasFilter, filterList, page);
+        List<ReportEntity> reports = "recent".equalsIgnoreCase(sort)
+                ? reportRepository.findVisibleIncidentsRecent(
+                        principal.role(), isAdmin, CLOSED_STATUSES, hasFilter, filterList, page)
+                : reportRepository.findVisibleIncidents(
+                        principal.role(), isAdmin, CLOSED_STATUSES, hasFilter, filterList, page);
         long total = reports.size() < limit && offset == 0
                 ? reports.size()
                 : reportRepository.countVisibleIncidents(

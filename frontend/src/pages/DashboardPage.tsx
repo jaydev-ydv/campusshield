@@ -174,6 +174,7 @@ function StudentDashboard() {
 function StaffDashboard({ role }: { role: 'security' | 'icc' | 'admin' }) {
   const { api } = useAuth()
   const [incidents, setIncidents] = useState<IncidentSummary[] | null>(null)
+  const [recentFallback, setRecentFallback] = useState<IncidentSummary[] | null>(null)
   const [total, setTotal] = useState<number>(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<unknown>(null)
@@ -206,6 +207,17 @@ function StaffDashboard({ role }: { role: 'security' | 'icc' | 'admin' }) {
           setTotal(page.pagination.total)
           setError(null)
           setLoading(false)
+
+          if (page.pagination.total > page.items.length) {
+            void api
+              .incidents(5, 0, undefined, 'recent')
+              .then((recentPage) => {
+                if (!cancelled) setRecentFallback(recentPage.items)
+              })
+              .catch(() => undefined)
+          } else {
+            setRecentFallback(null)
+          }
 
           if (isInitialLoad.current) {
             for (const item of page.items) {
@@ -356,8 +368,11 @@ function StaffDashboard({ role }: { role: 'security' | 'icc' | 'admin' }) {
   }, [role, total, incidents])
 
   const recentIncidents = useMemo(() => {
-    return (incidents ?? []).slice(0, 5)
-  }, [incidents])
+    const source = recentFallback ?? incidents ?? []
+    return [...source]
+      .sort((a, b) => new Date(b.submitted_at).getTime() - new Date(a.submitted_at).getTime())
+      .slice(0, 5)
+  }, [incidents, recentFallback])
 
   return (
     <>

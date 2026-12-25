@@ -834,6 +834,22 @@ describe('IncidentsPage — the queue status filter', () => {
     expect(within(filterGroup).queryByText('Resolved')).not.toBeInTheDocument()
     expect(within(filterGroup).queryByText('Withdrawn')).not.toBeInTheDocument()
   })
+
+  it('allows responders to switch between priority and newest-first sorting', async () => {
+    const u = user()
+    const { fetchImpl } = renderPage(responderRoutes([UNMAPPED_INCIDENT]))
+    await screen.findByText('CS-2026-7QK4M2')
+
+    await u.click(screen.getByRole('button', { name: 'Newest first' }))
+
+    await waitFor(() => {
+      expect(
+        fetchImpl.calls.some(
+          (c) => c.url.includes('/incidents?') && c.url.includes('sort=recent'),
+        ),
+      ).toBe(true)
+    })
+  })
 })
 
 describe('IncidentsPage — the queue shows case status and ownership', () => {

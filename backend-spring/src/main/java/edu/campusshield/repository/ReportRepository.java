@@ -32,7 +32,7 @@ public interface ReportRepository extends JpaRepository<ReportEntity, UUID> {
     @EntityGraph(attributePaths = {"category", "location", "location.zone"})
     @Query("""
             SELECT r FROM ReportEntity r
-            JOIN ReportCategoryEntity c ON c.categoryId = r.declaredCategoryId
+            LEFT JOIN ReportCategoryEntity c ON c.categoryId = r.declaredCategoryId
             WHERE r.currentStatus NOT IN :closedStatuses
               AND (:isAdmin = true OR c.routesToRole = :role OR r.isEmergency = true)
               AND (:hasStatusFilter = false OR r.currentStatus IN :statuses)
@@ -46,9 +46,26 @@ public interface ReportRepository extends JpaRepository<ReportEntity, UUID> {
             @Param("statuses") Collection<ReportStatus> statuses,
             Pageable pageable);
 
+    @EntityGraph(attributePaths = {"category", "location", "location.zone"})
+    @Query("""
+            SELECT r FROM ReportEntity r
+            LEFT JOIN ReportCategoryEntity c ON c.categoryId = r.declaredCategoryId
+            WHERE r.currentStatus NOT IN :closedStatuses
+              AND (:isAdmin = true OR c.routesToRole = :role OR r.isEmergency = true)
+              AND (:hasStatusFilter = false OR r.currentStatus IN :statuses)
+            ORDER BY r.submittedAt DESC
+            """)
+    List<ReportEntity> findVisibleIncidentsRecent(
+            @Param("role") UserRole role,
+            @Param("isAdmin") boolean isAdmin,
+            @Param("closedStatuses") Collection<ReportStatus> closedStatuses,
+            @Param("hasStatusFilter") boolean hasStatusFilter,
+            @Param("statuses") Collection<ReportStatus> statuses,
+            Pageable pageable);
+
     @Query("""
             SELECT r.reportId FROM ReportEntity r
-            JOIN ReportCategoryEntity c ON c.categoryId = r.declaredCategoryId
+            LEFT JOIN ReportCategoryEntity c ON c.categoryId = r.declaredCategoryId
             WHERE r.currentStatus NOT IN :closedStatuses
               AND (:isAdmin = true OR c.routesToRole = :role OR r.isEmergency = true)
               AND (:hasStatusFilter = false OR r.currentStatus IN :statuses)
@@ -64,7 +81,7 @@ public interface ReportRepository extends JpaRepository<ReportEntity, UUID> {
 
     @Query("""
             SELECT count(r) FROM ReportEntity r
-            JOIN ReportCategoryEntity c ON c.categoryId = r.declaredCategoryId
+            LEFT JOIN ReportCategoryEntity c ON c.categoryId = r.declaredCategoryId
             WHERE r.currentStatus NOT IN :closedStatuses
               AND (:isAdmin = true OR c.routesToRole = :role OR r.isEmergency = true)
               AND (:hasStatusFilter = false OR r.currentStatus IN :statuses)

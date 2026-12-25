@@ -75,12 +75,15 @@ export function IncidentsPage() {
   const consumedInitialSelection = useRef(false)
 
   const [incidents, setIncidents] = useState<IncidentSummary[] | null>(null)
+  const [queueTotal, setQueueTotal] = useState<number | null>(null)
+  const [queueLimit, setQueueLimit] = useState(100)
   const [mappingAvailable, setMappingAvailable] = useState(false)
   const [queueError, setQueueError] = useState<unknown>(null)
   const [queueNonce, setQueueNonce] = useState(0)
   // Empty = every open status. Narrows the queue; never widens past what the
   // server already scopes to this responder's routed role.
   const [statusFilter, setStatusFilter] = useState<CaseStatus[]>([])
+  const [sortBy, setSortBy] = useState<'priority' | 'recent'>('priority')
 
   const [selectedRef, setSelectedRef] = useState<string | null>(null)
   const [detail, setDetail] = useState<IncidentDetail | null>(null)
@@ -115,11 +118,12 @@ export function IncidentsPage() {
 
     const fetchQueue = () => {
       void api
-        .incidents(100, 0, statusFilter.length > 0 ? statusFilter : undefined)
+        .incidents(queueLimit, 0, statusFilter.length > 0 ? statusFilter : undefined, sortBy)
         .then((page) => {
           // The responder may have navigated away while this was in flight.
           if (cancelled) return
           setIncidents(page.items)
+          setQueueTotal(page.pagination.total)
           setMappingAvailable(page.mapping_available)
           setQueueError(null)
 
@@ -184,7 +188,7 @@ export function IncidentsPage() {
         document.removeEventListener('visibilitychange', onVisibilityChange)
       }
     }
-  }, [api, queueNonce, statusFilter, playEmergencyAlert])
+  }, [api, queueLimit, queueNonce, statusFilter, sortBy, playEmergencyAlert])
 
   const openIncident = useCallback(
     async (publicRef: string) => {
@@ -539,55 +543,91 @@ export function IncidentsPage() {
           </div>
         )}
 
-        <div
-          role="group"
-          aria-label="Filter by case status"
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          <span className="text-ink-500 text-xs font-medium">Status:</span>
-          <button
-            type="button"
-            onClick={() => setStatusFilter([])}
-            aria-pressed={statusFilter.length === 0}
-            className={[
-              'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
-              statusFilter.length === 0
-                ? 'bg-brand-700 text-white'
-                : 'bg-ink-100 text-ink-700 hover:bg-ink-200',
-            ].join(' ')}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div
+            role="group"
+            aria-label="Filter by case status"
+            className="flex flex-wrap items-center gap-1.5"
           >
-            All open
-          </button>
-          {FILTERABLE_STATUSES.map((option) => {
-            const active = statusFilter.includes(option)
-            return (
-              <button
-                key={option}
-                type="button"
-                onClick={() => {
-                  const next = active
-                    ? statusFilter.filter((s) => s !== option)
-                    : [...statusFilter, option]
-                  setStatusFilter(next)
-                  if (next.length > 0 && detail && !next.includes(detail.status)) {
-                    setSelectedRef(null)
-                    setDetail(null)
-                    setDetailError(null)
-                    setActionError(null)
-                  }
-                }}
-                aria-pressed={active}
-                className={[
-                  'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
-                  active
-                    ? 'bg-brand-700 text-white'
-                    : 'bg-ink-100 text-ink-700 hover:bg-ink-200',
-                ].join(' ')}
-              >
-                {STATUS_LABELS[option]}
-              </button>
-            )
-          })}
+            <span className="text-ink-500 text-xs font-medium">Status:</span>
+            <button
+              type="button"
+              onClick={() => setStatusFilter([])}
+              aria-pressed={statusFilter.length === 0}
+              className={[
+                'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
+                statusFilter.length === 0
+                  ? 'bg-brand-700 text-white'
+                  : 'bg-ink-100 text-ink-700 hover:bg-ink-200',
+              ].join(' ')}
+            >
+              All open
+            </button>
+            {FILTERABLE_STATUSES.map((option) => {
+              const active = statusFilter.includes(option)
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => {
+                    const next = active
+                      ? statusFilter.filter((s) => s !== option)
+                      : [...statusFilter, option]
+                    setStatusFilter(next)
+                    if (next.length > 0 && detail && !next.includes(detail.status)) {
+                      setSelectedRef(null)
+                      setDetail(null)
+                      setDetailError(null)
+                      setActionError(null)
+                    }
+                  }}
+                  aria-pressed={active}
+                  className={[
+                    'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
+                    active
+                      ? 'bg-brand-700 text-white'
+                      : 'bg-ink-100 text-ink-700 hover:bg-ink-200',
+                  ].join(' ')}
+                >
+                  {STATUS_LABELS[option]}
+                </button>
+              )
+            })}
+          </div>
+
+          <div
+            role="group"
+            aria-label="Sort incident queue"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            <span className="text-ink-500 text-xs font-medium">Sort:</span>
+            <button
+              type="button"
+              onClick={() => setSortBy('priority')}
+              aria-pressed={sortBy === 'priority'}
+              className={[
+                'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
+                sortBy === 'priority'
+                  ? 'bg-brand-700 text-white'
+                  : 'bg-ink-100 text-ink-700 hover:bg-ink-200',
+              ].join(' ')}
+            >
+              Priority
+            </button>
+            <button
+              type="button"
+              onClick={() => setSortBy('recent')}
+              aria-pressed={sortBy === 'recent'}
+              className={[
+                'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
+                sortBy === 'recent'
+                  ? 'bg-brand-700 text-white'
+                  : 'bg-ink-100 text-ink-700 hover:bg-ink-200',
+              ].join(' ')}
+            >
+              Newest first
+            </button>
+          </div>
         </div>
 
         {queueError !== null && <ErrorState error={queueError} onRetry={reloadQueue} />}
@@ -618,7 +658,11 @@ export function IncidentsPage() {
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
               <section aria-labelledby="queue-heading">
                 <h2 id="queue-heading" className="text-ink-900 mb-3 text-sm font-semibold">
-                  Queue ({incidents.length})
+                  Queue ({incidents.length}
+                  {queueTotal !== null && queueTotal > incidents.length
+                    ? ` of ${queueTotal}`
+                    : ''}
+                  )
                 </h2>
                 <ul className="space-y-2.5">
                   {incidents.map((incident) => (
@@ -689,6 +733,17 @@ export function IncidentsPage() {
                     </li>
                   ))}
                 </ul>
+                {queueTotal !== null && incidents.length < queueTotal && (
+                  <div className="mt-3 text-center">
+                    <button
+                      type="button"
+                      onClick={() => setQueueLimit((prev) => Math.min(200, prev + 100))}
+                      className="border-ink-300 text-ink-700 hover:bg-ink-50 rounded-lg border bg-white px-3 py-1.5 text-xs font-medium shadow-xs transition-colors"
+                    >
+                      Show more ({queueTotal - incidents.length} remaining)
+                    </button>
+                  </div>
+                )}
               </section>
 
               <section

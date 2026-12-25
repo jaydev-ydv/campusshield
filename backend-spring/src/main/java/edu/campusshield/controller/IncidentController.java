@@ -55,18 +55,20 @@ public class IncidentController {
             @RequestParam(name = "limit", defaultValue = "100") int limit,
             @RequestParam(name = "offset", defaultValue = "0") int offset,
             @RequestParam(name = "status", required = false) String statusParam,
+            @RequestParam(name = "sort", defaultValue = "priority") String sortParam,
             HttpServletRequest request) {
         AppPrincipal principal = AuthController.requireAppPrincipal(authentication);
         int boundedLimit = Math.max(1, Math.min(MAX_PAGE, limit));
         int boundedOffset = Math.max(0, offset);
         List<ReportStatus> statuses = parseStatusFilter(statusParam);
+        String normalizedSort = normalizeSort(sortParam);
 
         IncidentService.IncidentQueue queue = audited(
                 "incident.queue_view",
                 "queue",
                 principal,
                 request,
-                () -> incidentService.queue(principal, boundedLimit, boundedOffset, statuses));
+                () -> incidentService.queue(principal, boundedLimit, boundedOffset, statuses, normalizedSort));
 
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("returned", queue.rows().size());
@@ -425,6 +427,16 @@ public class IncidentController {
             }
         }
         return result.isEmpty() ? null : result;
+    }
+
+    private String normalizeSort(String raw) {
+        if (raw == null || raw.isBlank() || "priority".equalsIgnoreCase(raw.trim())) {
+            return "priority";
+        }
+        if ("recent".equalsIgnoreCase(raw.trim())) {
+            return "recent";
+        }
+        throw ApiExceptions.malformed("sort must be 'priority' or 'recent'.");
     }
 
     private <T> T audited(

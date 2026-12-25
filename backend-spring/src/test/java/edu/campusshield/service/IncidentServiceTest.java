@@ -126,6 +126,32 @@ class IncidentServiceTest {
         verify(assignmentRepository, never()).existsByReportIdAndIsActiveTrue(any());
     }
 
+    @Test
+    void queueSupportsRecentSortOrder() throws Exception {
+        AppPrincipal admin = new AppPrincipal(
+                UUID.randomUUID(), UserRole.ADMIN, "admin@campus.edu", true, "Admin");
+        ReportEntity latest = makeReport("CS-2026-NEW001");
+
+        when(reportRepository.findVisibleIncidentsRecent(
+                        any(), anyBoolean(), anyCollection(), anyBoolean(), anyCollection(), any()))
+                .thenReturn(List.of(latest));
+        when(dispatchRepository.findByReportIdInOrderByRaisedAtDesc(anyCollection()))
+                .thenReturn(List.of());
+        when(locationDetailRepository.findAllById(any()))
+                .thenReturn(List.of());
+        when(evidenceRepository.countActiveByReportIds(anyCollection()))
+                .thenReturn(List.of());
+        when(assignmentRepository.findAssignedReportIds(anyCollection()))
+                .thenReturn(List.of());
+
+        IncidentService.IncidentQueue queue = incidentService.queue(admin, 100, 0, null, "recent");
+
+        assertThat(queue.rows()).hasSize(1);
+        assertThat(queue.rows().get(0).report().getPublicRef()).isEqualTo("CS-2026-NEW001");
+        verify(reportRepository, never())
+                .findVisibleIncidents(any(), anyBoolean(), anyCollection(), anyBoolean(), anyCollection(), any());
+    }
+
     private static ReportEntity makeReport(String ref) throws Exception {
         ReportEntity report = new ReportEntity();
         setField(report, "reportId", UUID.randomUUID());

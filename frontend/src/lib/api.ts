@@ -610,9 +610,15 @@ export function createApi(client: ApiClient) {
     /* student, whatever the browser believes about its own role.        */
     /* ---------------------------------------------------------------- */
 
-    incidents: (limit = 100, offset = 0, statuses?: CaseStatus[]) => {
+    incidents: (
+      limit = 100,
+      offset = 0,
+      statuses?: CaseStatus[],
+      sort: 'priority' | 'recent' = 'priority',
+    ) => {
       const params = new URLSearchParams({ limit: String(limit), offset: String(offset) })
       if (statuses && statuses.length > 0) params.set('status', statuses.join(','))
+      if (sort === 'recent') params.set('sort', 'recent')
       return client.get<IncidentQueue>(`/incidents?${params.toString()}`)
     },
 

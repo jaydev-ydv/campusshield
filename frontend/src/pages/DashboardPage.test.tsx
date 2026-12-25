@@ -331,4 +331,68 @@ describe('DashboardPage', () => {
     // Student CTA is absent
     expect(screen.queryByText(/report a safety concern/i)).not.toBeInTheDocument()
   })
+
+  it('surfaces newly submitted non-emergency reports ahead of older open emergencies in recent incidents', async () => {
+    setCurrentUser(makeUser({ email: 'admin@example.edu' }))
+    const olderEmergencies = Array.from({ length: 6 }, (_, i) => ({
+      public_ref: `OLD-EMG-${i + 1}`,
+      report_kind: 'incident' as const,
+      submission_mode: 'identified' as const,
+      category: { category_id: 1, code: 'SOS_EMERGENCY', label: 'Emergency SOS' },
+      location: {
+        location_id: 1,
+        code: 'MAIN-GATE',
+        name: 'Main Gate',
+        latitude: null,
+        longitude: null,
+        is_mapped: false,
+        is_synthetic: false,
+      },
+      location_hint: null,
+      occurred_at: `2026-10-0${i + 1}T10:00:00Z`,
+      submitted_at: `2026-10-0${i + 1}T10:00:00Z`,
+      is_emergency: true,
+      is_ongoing: false,
+      status: 'submitted' as const,
+      reporter_contactable: true,
+      evidence_count: 0,
+      location_signal: null,
+      dispatch: null,
+      is_assigned: false,
+    }))
+    const newStudentReport = {
+      ...olderEmergencies[0],
+      public_ref: 'NEW-STD-999',
+      category: { category_id: 9, code: 'TRESPASS', label: 'Trespassing' },
+      occurred_at: '2026-12-25T09:00:00Z',
+      submitted_at: '2026-12-25T09:00:00Z',
+      is_emergency: false,
+    }
+
+    const fetchStub = createFetchStub(
+      signedInRoutes({
+        '/auth/me': {
+          body: {
+            user_id: '44444444-4444-4444-4444-444444444444',
+            email: 'admin@example.edu',
+            role: 'admin',
+            is_active: true,
+            display_name: 'Admin User',
+          },
+        },
+        '/incidents': {
+          body: {
+            // Backend priority order puts older emergencies ahead of the new report.
+            items: [...olderEmergencies, newStudentReport],
+            pagination: { total: 7, limit: 100, offset: 0, returned: 7 },
+            mapping_available: false,
+          },
+        },
+      }),
+    )
+
+    renderWithAuth(<DashboardPage />, { route: '/dashboard', fetchImpl: fetchStub })
+
+    expect(await screen.findByText('#NEW-STD-999')).toBeInTheDocument()
+  })
 })
