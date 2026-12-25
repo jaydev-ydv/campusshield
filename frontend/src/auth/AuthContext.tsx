@@ -20,19 +20,17 @@
  * backend re-checks every request regardless — so nothing here is a security
  * boundary. It decides what to render, not what is permitted.
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  createUserWithEmailAndPassword,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signOut,
-  updateProfile,
   type Auth,
   type User,
 } from 'firebase/auth'
 
 import { ApiClient } from '../lib/apiClient'
-import { createApi, type AccountIdentity } from '../lib/api'
+import { ROLE_LABELS, createApi, type AccountIdentity, type UserRole } from '../lib/api'
 import { getFirebaseAuth, isFirebaseConfigured } from '../config/firebase'
 import { AuthContext, type AuthContextValue, type AuthStatus } from './context'
 
@@ -68,6 +66,7 @@ export function AuthProvider({ children, authInstance, apiClient }: AuthProvider
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null)
   const [account, setAccount] = useState<AccountIdentity | null>(null)
   const [error, setError] = useState<string | null>(() => (auth ? null : UNCONFIGURED_MESSAGE))
+  const signingInRef = useRef(false)
 
   const client = useMemo(
     () =>
@@ -126,33 +125,66 @@ export function AuthProvider({ children, authInstance, apiClient }: AuthProvider
     if (!auth) return
     return onAuthStateChanged(auth, (user) => {
       setFirebaseUser(user)
-      void loadAccount(user)
+      if (!signingInRef.current) {
+        void loadAccount(user)
+      }
     })
   }, [auth, loadAccount])
 
   const signIn = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string, expectedRole?: UserRole) => {
       if (!auth) throw new Error('Sign-in is unavailable.')
-      // Firebase takes the password directly. This application never sees,
-      // holds, or transmits it.
-      await signInWithEmailAndPassword(auth, email.trim(), password)
-    },
-    [auth],
-  )
+      if (!expectedRole) {
+        // Firebase takes the password directly. This application never sees,
+        // holds, or transmits it.
+        await signInWithEmailAndPassword(auth, email.trim(), password)
+        return
+      }
 
-  const signUp = useCallback(
-    async (email: string, password: string, name?: string) => {
-      if (!auth) throw new Error('Registration is unavailable.')
-      const credential = await createUserWithEmailAndPassword(auth, email.trim(), password)
-      if (name && name.trim()) {
+      signingInRef.current = true
+      try {
+        await signInWithEmailAndPassword(auth, email.trim(), password)
+        let identity: AccountIdentity
         try {
-          await updateProfile(credential.user, { displayName: name.trim() })
-        } catch {
-          // If updating display name fails, continue with credential creation.
+          identity = await api.me()
+        } catch (err) {
+          const httpStatus = (err as { status?: number } | null)?.status
+          if (httpStatus === 401 && expectedRole === 'student') {
+            // New students added via Firebase Authentication Console are linked
+            // into identity.app_user as `student` on their first Student Login.
+            identity = await api.register()
+          } else {
+            await signOut(auth)
+            setAccount(null)
+            setFirebaseUser(null)
+            setStatus('signed-out')
+            if (httpStatus === 401) {
+              throw new Error(
+                `This Firebase account is not provisioned for ${ROLE_LABELS[expectedRole]}. Contact your campus administrator.`,
+              )
+            }
+            throw err
+          }
         }
+
+        if (identity.role !== expectedRole) {
+          await signOut(auth)
+          setAccount(null)
+          setFirebaseUser(null)
+          setStatus('signed-out')
+          throw new Error(
+            `This account belongs to ${ROLE_LABELS[identity.role]}, not ${ROLE_LABELS[expectedRole]}. Use the ${ROLE_LABELS[identity.role]} login section.`,
+          )
+        }
+
+        setAccount(identity)
+        setError(null)
+        setStatus('authenticated')
+      } finally {
+        signingInRef.current = false
       }
     },
-    [auth],
+    [api, auth],
   )
 
   const provision = useCallback(async () => {
@@ -199,24 +231,12 @@ export function AuthProvider({ children, authInstance, apiClient }: AuthProvider
       account,
       error,
       signIn,
-      signUp,
       logout,
       provision,
       refreshAccount,
       api,
     }),
-    [
-      status,
-      firebaseUser,
-      account,
-      error,
-      signIn,
-      signUp,
-      logout,
-      provision,
-      refreshAccount,
-      api,
-    ],
+    [status, firebaseUser, account, error, signIn, logout, provision, refreshAccount, api],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

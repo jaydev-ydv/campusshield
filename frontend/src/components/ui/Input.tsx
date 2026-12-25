@@ -39,14 +39,14 @@ export function Input({ label, hint, error, id, className = '', ...props }: Inpu
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
         className={[
-          'w-full rounded-lg border px-3 py-2.5 text-base',
+          'w-full rounded-lg border px-3 py-2.5 text-base shadow-xs',
           // 16px minimum: anything smaller makes iOS Safari zoom on focus, which
           // throws the layout of a form someone may be filling in urgently.
           'placeholder:text-ink-400 bg-white',
-          'transition-colors duration-150',
+          'transition-colors duration-150 focus:ring-2 focus:outline-none',
           error
-            ? 'border-red-400 focus:border-red-500'
-            : 'border-ink-300 focus:border-brand-500',
+            ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
+            : 'border-ink-300 hover:border-ink-400 focus:border-brand-500 focus:ring-brand-500/20',
           className,
         ]
           .filter(Boolean)

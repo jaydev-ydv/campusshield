@@ -42,12 +42,32 @@ describe('validateLogin', () => {
 })
 
 describe('LoginPage', () => {
-  it('renders accessible labelled fields', () => {
+  it('renders all four campus login sections and removes account creation options', () => {
     renderWithAuth(<LoginPage />, { route: '/login' })
 
+    expect(screen.getByRole('button', { name: /student login/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /icc login/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /security login/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /admin login/i })).toBeInTheDocument()
     expect(screen.getByLabelText(/email address/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /sign in as student/i })).toBeInTheDocument()
+    expect(screen.queryByText(/create an account/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /register/i })).not.toBeInTheDocument()
+  })
+
+  it('switches the active role section when ICC, Security, or Admin is selected', async () => {
+    const user = userEvent.setup()
+    renderWithAuth(<LoginPage />, { route: '/login' })
+
+    await user.click(screen.getByRole('button', { name: /icc login/i }))
+    expect(screen.getByRole('button', { name: /sign in as icc/i })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /security login/i }))
+    expect(screen.getByRole('button', { name: /sign in as security/i })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /admin login/i }))
+    expect(screen.getByRole('button', { name: /sign in as admin/i })).toBeInTheDocument()
   })
 
   it('marks fields for password managers and mobile keyboards', () => {
@@ -181,17 +201,66 @@ describe('LoginPage', () => {
     expect(button).toHaveAttribute('aria-busy', 'true')
   })
 
+  it('rejects signing into a mismatched role portal and signs out', async () => {
+    const user = userEvent.setup()
+    renderWithAuth(<LoginPage />, {
+      route: '/login',
+      fetchImpl: createFetchStub(signedInRoutes()),
+    })
+
+    await user.click(screen.getByRole('button', { name: /admin login/i }))
+    await user.type(screen.getByLabelText(/email address/i), 'student@example.edu')
+    await user.type(screen.getByLabelText(/password/i), 'correct-horse')
+    await user.click(screen.getByRole('button', { name: /sign in as admin/i }))
+
+    expect(
+      await screen.findByText(/this account belongs to student, not administration/i),
+    ).toBeInTheDocument()
+    const { signOut } = await import('firebase/auth')
+    expect(signOut).toHaveBeenCalled()
+  })
+
+  it('auto-activates a pre-added Firebase student on first Student Login', async () => {
+    const user = userEvent.setup()
+    const fetchStub = createFetchStub({
+      '/auth/me': {
+        status: 401,
+        body: { error: { code: 'UNAUTHENTICATED', message: 'No account.', request_id: 'r' } },
+      },
+      '/auth/register': {
+        status: 201,
+        body: {
+          user_id: '11111111-1111-1111-1111-111111111111',
+          email: 'newstudent@example.edu',
+          role: 'student',
+          is_active: true,
+          display_name: null,
+          created: true,
+        },
+      },
+    })
+    renderWithAuth(<LoginPage />, { route: '/login', fetchImpl: fetchStub })
+
+    await user.type(screen.getByLabelText(/email address/i), 'newstudent@example.edu')
+    await user.type(screen.getByLabelText(/password/i), 'correct-horse')
+    await user.click(screen.getByRole('button', { name: /sign in as student/i }))
+
+    await waitFor(() => {
+      expect(fetchStub.calls.some((c) => c.url.includes('/auth/register'))).toBe(true)
+    })
+  })
+
   it('is reachable by keyboard alone', async () => {
     const user = userEvent.setup()
     renderWithAuth(<LoginPage />, { route: '/login' })
 
-    await user.tab()
-    await user.tab() // past the skip link
-    expect(screen.getByLabelText(/email address/i)).toHaveFocus()
+    const email = screen.getByLabelText(/email address/i)
+    email.focus()
+    expect(email).toHaveFocus()
     await user.tab()
     expect(screen.getByLabelText(/password/i)).toHaveFocus()
     await user.tab()
-    expect(screen.getByRole('button', { name: /sign in/i })).toHaveFocus()
+    expect(screen.getByRole('button', { name: /sign in as student/i })).toHaveFocus()
   })
 
   it('states that passwords are never handled by CampusShield', () => {

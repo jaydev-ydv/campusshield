@@ -15,14 +15,15 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand-700 text-white hover:bg-brand-800 active:bg-brand-900 shadow-sm',
-  secondary: 'bg-white text-ink-800 border border-ink-300 hover:bg-ink-50 active:bg-ink-100',
+  primary: 'bg-brand-700 text-white hover:bg-brand-800 active:bg-brand-900 shadow-xs',
+  secondary:
+    'bg-white text-ink-800 border border-ink-300 shadow-xs hover:bg-ink-50 hover:border-ink-400 active:bg-ink-100',
   ghost: 'bg-transparent text-brand-800 hover:bg-brand-50 active:bg-brand-100',
   // Reserved for destructive confirmation. Not used for emergency reporting:
   // raising an emergency is a calm, clearly-labelled choice, not a red panic
   // button, and colouring it as danger would suggest the user is doing
   // something risky by asking for help.
-  danger: 'bg-red-700 text-white hover:bg-red-800 active:bg-red-900 shadow-sm',
+  danger: 'bg-red-700 text-white hover:bg-red-800 active:bg-red-900 shadow-xs',
 }
 
 const SIZES: Record<Size, string> = {
@@ -54,8 +55,8 @@ export function Button({
       aria-busy={loading || undefined}
       className={[
         'inline-flex items-center justify-center gap-2 rounded-lg font-medium',
-        'transition-colors duration-150',
-        'disabled:cursor-not-allowed disabled:opacity-60',
+        'transition-all duration-150 active:scale-[0.99]',
+        'disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100',
         VARIANTS[variant],
         SIZES[size],
         fullWidth ? 'w-full' : '',

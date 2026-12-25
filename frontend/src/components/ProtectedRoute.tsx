@@ -106,8 +106,8 @@ function ProvisioningGate({
 
   return (
     <AuthLayout
-      title="Finish setting up your account"
-      subtitle="You are signed in, but your CampusShield account has not been created yet."
+      title="Complete campus sign-in"
+      subtitle="Your Firebase credential is verified, and your CampusShield student access needs to be activated."
     >
       <div className="space-y-4">
         {provisioningError && (
@@ -115,18 +115,18 @@ function ProvisioningGate({
             {provisioningError} Check that the API is running, then try again.
           </Alert>
         )}
-        <Alert tone="info" title="One more step">
-          Click the button below once to create your CampusShield account. Your Firebase
-          sign-in is already complete. New accounts are created as student accounts; staff
-          access is arranged by your institution.
+        <Alert tone="info" title="Firebase student activation">
+          Click below once to link your pre-added Firebase student account to CampusShield.
+          Staff accounts (ICC, Security, Administration) must be provisioned by an
+          administrator.
         </Alert>
         <Button
           fullWidth
           onClick={() => void handleProvision()}
           loading={submitting}
-          loadingLabel="Setting up…"
+          loadingLabel="Activating…"
         >
-          Create my CampusShield account
+          Activate student access
         </Button>
         <Button variant="ghost" fullWidth onClick={() => void onSignOut()}>
           Sign out instead

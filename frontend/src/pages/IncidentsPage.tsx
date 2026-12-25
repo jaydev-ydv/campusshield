@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 
 import { useAuth } from '../auth/useAuth'
 import { useCatalog } from '../hooks/useCatalog'
@@ -68,6 +69,10 @@ function relativeTime(iso: string): string {
  */
 export function IncidentsPage() {
   const { api, account } = useAuth()
+  const location = useLocation()
+  const initialSelectedRef =
+    (location.state as { selectedRef?: string } | null)?.selectedRef ?? null
+  const consumedInitialSelection = useRef(false)
 
   const [incidents, setIncidents] = useState<IncidentSummary[] | null>(null)
   const [mappingAvailable, setMappingAvailable] = useState(false)
@@ -181,6 +186,12 @@ export function IncidentsPage() {
     },
     [api],
   )
+
+  useEffect(() => {
+    if (!initialSelectedRef || consumedInitialSelection.current) return
+    consumedInitialSelection.current = true
+    void openIncident(initialSelectedRef)
+  }, [initialSelectedRef, openIncident])
 
   /** Re-read from the server rather than patching local state.
    *  A dispatch action can change more than the field that was touched, and the
@@ -346,8 +357,10 @@ export function IncidentsPage() {
       <div className="space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-ink-900 text-xl font-medium">Active incidents</h1>
-            <p className="text-ink-600 mt-1 text-sm leading-relaxed">
+            <h1 className="text-ink-900 text-2xl font-semibold tracking-tight sm:text-3xl">
+              Active incidents
+            </h1>
+            <p className="text-ink-600 mt-1.5 text-sm leading-relaxed">
               Reports routed to your role that are still open. Ordered by urgency, then by how
               recently they arrived.
             </p>
@@ -359,11 +372,24 @@ export function IncidentsPage() {
               <button
                 type="button"
                 onClick={() => void enableAudio()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 transition-colors hover:bg-amber-100 shadow-xs"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 shadow-xs transition-colors hover:bg-amber-100"
                 data-testid="enable-sound-button"
                 aria-label="Enable sound alerts for new emergency SOS"
               >
-                <span aria-hidden="true">🔊</span> Enable sound alerts
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="h-3.5 w-3.5 shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M11 5L6 9H2v6h4l5 4V5z" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                </svg>
+                Enable sound alerts
               </button>
             )}
 
@@ -421,11 +447,24 @@ export function IncidentsPage() {
                 <button
                   type="button"
                   onClick={() => void enableAudio()}
-                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-900 transition-colors hover:bg-amber-50 shadow-xs"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-medium text-amber-900 shadow-xs transition-colors hover:bg-amber-50"
                   data-testid="enable-sound-button"
                   aria-label="Enable sound alerts for new emergency SOS"
                 >
-                  <span aria-hidden="true">🔊</span> Enable sound alerts
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="h-3.5 w-3.5 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M11 5L6 9H2v6h4l5 4V5z" />
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  </svg>
+                  Enable sound alerts
                 </button>
               </div>
             )}
@@ -450,7 +489,7 @@ export function IncidentsPage() {
                 </span>
                 <div>
                   <h3 className="text-sm font-semibold text-red-900">
-                    🚨 New Emergency Incident Received ({newEmergencyAlert.count})
+                    New Emergency Incident Received ({newEmergencyAlert.count})
                   </h3>
                   <p className="mt-0.5 text-xs text-red-700">
                     {newEmergencyAlert.count === 1
@@ -509,11 +548,18 @@ export function IncidentsPage() {
               <button
                 key={option}
                 type="button"
-                onClick={() =>
-                  setStatusFilter((current) =>
-                    active ? current.filter((s) => s !== option) : [...current, option],
-                  )
-                }
+                onClick={() => {
+                  const next = active
+                    ? statusFilter.filter((s) => s !== option)
+                    : [...statusFilter, option]
+                  setStatusFilter(next)
+                  if (next.length > 0 && detail && !next.includes(detail.status)) {
+                    setSelectedRef(null)
+                    setDetail(null)
+                    setDetailError(null)
+                    setActionError(null)
+                  }
+                }}
                 aria-pressed={active}
                 className={[
                   'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
@@ -553,12 +599,12 @@ export function IncidentsPage() {
               </p>
             )}
 
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
               <section aria-labelledby="queue-heading">
-                <h2 id="queue-heading" className="text-ink-900 mb-2 text-sm font-medium">
+                <h2 id="queue-heading" className="text-ink-900 mb-3 text-sm font-semibold">
                   Queue ({incidents.length})
                 </h2>
-                <ul className="space-y-2">
+                <ul className="space-y-2.5">
                   {incidents.map((incident) => (
                     <li key={incident.public_ref}>
                       <button
@@ -566,10 +612,10 @@ export function IncidentsPage() {
                         onClick={() => void openIncident(incident.public_ref)}
                         aria-current={incident.public_ref === selectedRef ? 'true' : undefined}
                         className={[
-                          'w-full rounded-lg border px-3 py-3 text-left transition-colors',
+                          'w-full rounded-xl border px-3.5 py-3 text-left transition-all duration-150',
                           incident.public_ref === selectedRef
-                            ? 'border-brand-400 bg-brand-50/60'
-                            : 'border-ink-200 hover:bg-ink-50 bg-white',
+                            ? 'border-brand-500 bg-brand-50/70 ring-brand-500/25 ring-1 shadow-xs'
+                            : 'border-ink-200 hover:border-ink-300 hover:bg-ink-50/80 bg-white shadow-xs',
                         ].join(' ')}
                       >
                         <span className="flex flex-wrap items-center gap-2">
@@ -629,7 +675,10 @@ export function IncidentsPage() {
                 </ul>
               </section>
 
-              <section aria-labelledby="detail-heading">
+              <section
+                aria-labelledby="detail-heading"
+                className="lg:sticky lg:top-20 lg:self-start"
+              >
                 <h2 id="detail-heading" className="sr-only">
                   Incident detail
                 </h2>
@@ -639,9 +688,11 @@ export function IncidentsPage() {
                       <p>{detailError}</p>
                     </Alert>
                   ) : selectedRef === null ? (
-                    <p className="text-ink-600 text-sm">
-                      Select an incident to see the location, evidence, and dispatch actions.
-                    </p>
+                    <div className="py-8 text-center">
+                      <p className="text-ink-600 text-sm">
+                        Select an incident to see the location, evidence, and dispatch actions.
+                      </p>
+                    </div>
                   ) : detail === null ? (
                     <LoadingState label="Opening incident…" />
                   ) : (

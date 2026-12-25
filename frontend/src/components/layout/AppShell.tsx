@@ -88,7 +88,7 @@ function NotificationBell() {
   return (
     <Link
       to="/notifications"
-      className="border-ink-300 text-ink-700 hover:bg-ink-50 relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border"
+      className="border-ink-300 text-ink-700 hover:border-ink-400 hover:bg-ink-50 relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border shadow-xs transition-colors"
       aria-label={
         hasUnread ? `Notifications, ${unreadCount} unread` : 'Notifications, none unread'
       }
@@ -145,22 +145,26 @@ export function Navigation() {
         </Link>
 
         {/* Desktop */}
-        <div className="hidden items-center gap-4 sm:flex">
-          {links.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              end={link.end}
-              className={({ isActive }) =>
-                [
-                  'rounded-md px-2 py-1 text-sm font-medium transition-colors',
-                  isActive ? 'text-brand-800' : 'text-ink-600 hover:text-ink-900',
-                ].join(' ')
-              }
-            >
-              {link.label}
-            </NavLink>
-          ))}
+        <div className="hidden items-center gap-2.5 md:gap-4 sm:flex">
+          <div className="flex items-center gap-1">
+            {links.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                end={link.end}
+                className={({ isActive }) =>
+                  [
+                    'rounded-lg px-2.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
+                    isActive
+                      ? 'bg-brand-50 text-brand-800 ring-brand-200/80 ring-1 ring-inset'
+                      : 'text-ink-600 hover:bg-ink-100/70 hover:text-ink-900',
+                  ].join(' ')
+                }
+              >
+                {link.label}
+              </NavLink>
+            ))}
+          </div>
           {account?.role === 'student' && (
             <button
               type="button"
@@ -171,7 +175,7 @@ export function Navigation() {
                 sosBtn?.focus()
                 sosBtn?.scrollIntoView({ behavior: 'smooth' })
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-100"
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900 shadow-xs transition-colors hover:bg-amber-100"
               aria-label="Emergency SOS trigger"
               title="Emergency SOS"
             >
@@ -183,10 +187,10 @@ export function Navigation() {
             </button>
           )}
           {account && (
-            <div className="flex items-center gap-3">
+            <div className="border-ink-200 flex items-center gap-2.5 border-l pl-2.5 md:gap-3 md:pl-3">
               <NotificationBell />
-              <div className="text-right">
-                <p className="text-ink-800 max-w-[16rem] truncate text-sm font-medium">
+              <div className="hidden text-right md:block">
+                <p className="text-ink-800 max-w-[10rem] truncate text-sm font-medium lg:max-w-[16rem]">
                   {account.email}
                 </p>
                 <RoleBadge role={account.role} />
@@ -357,7 +361,7 @@ export function AuthLayout({
               <div className="text-ink-600 mt-2 text-sm leading-relaxed">{subtitle}</div>
             )}
           </div>
-          <div className="border-ink-200 rounded-xl border bg-white p-5 shadow-sm sm:p-7">
+          <div className="border-ink-200 rounded-xl border bg-white p-5 shadow-sm ring-1 ring-ink-900/5 sm:p-7">
             {children}
           </div>
           {footer && <div className="text-ink-600 mt-5 text-center text-sm">{footer}</div>}

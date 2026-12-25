@@ -10,7 +10,7 @@ export function Card({ children, className = '', as: Tag = 'div' }: CardProps) {
   return (
     <Tag
       className={[
-        'border-ink-200 rounded-xl border bg-white shadow-sm',
+        'border-ink-200/90 rounded-xl border bg-white shadow-xs',
         className || 'p-5 sm:p-6',
       ].join(' ')}
     >
@@ -29,7 +29,7 @@ interface StatCardProps {
 
 export function StatCard({ label, value, detail, loading = false }: StatCardProps) {
   return (
-    <Card className="p-4 sm:p-5">
+    <Card className="p-4 transition-shadow duration-150 hover:shadow-sm sm:p-5">
       <dt className="text-ink-500 text-xs font-medium tracking-wide uppercase">{label}</dt>
       <dd className="mt-2">
         {loading ? (

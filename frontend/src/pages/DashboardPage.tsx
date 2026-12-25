@@ -68,7 +68,7 @@ function AccountSummaryCard({ account }: { account: AccountIdentity | null }) {
         </div>
       </dl>
 
-      <p className="text-ink-500 mt-4 text-xs leading-relaxed">
+      <p className="border-ink-100 text-ink-500 mt-4 border-t pt-4 text-xs leading-relaxed">
         Your role is set by your institution and read from the CampusShield database on every
         request. It is not something this browser can change.
         {account?.role === 'student' && ' Student names are not stored.'}
@@ -108,9 +108,11 @@ function StudentDashboard() {
               minutes.
             </p>
           </div>
-          <div className="flex shrink-0 gap-3">
-            <Link to="/report">
-              <Button size="lg">Report a safety concern</Button>
+          <div className="flex w-full shrink-0 sm:w-auto">
+            <Link to="/report" className="w-full sm:w-auto">
+              <Button size="lg" className="w-full sm:w-auto">
+                Report a safety concern
+              </Button>
             </Link>
           </div>
         </div>
@@ -357,11 +359,24 @@ function StaffDashboard({ role }: { role: 'security' | 'icc' | 'admin' }) {
             <button
               type="button"
               onClick={() => void enableAudio()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 transition-colors hover:bg-amber-100 shadow-xs"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 shadow-xs transition-colors hover:bg-amber-100"
               data-testid="enable-sound-button"
               aria-label="Enable sound alerts for new emergency SOS"
             >
-              <span aria-hidden="true">🔊</span> Enable sound alerts
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-3.5 w-3.5 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M11 5L6 9H2v6h4l5 4V5z" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              </svg>
+              Enable sound alerts
             </button>
           )}
 
@@ -419,11 +434,24 @@ function StaffDashboard({ role }: { role: 'security' | 'icc' | 'admin' }) {
               <button
                 type="button"
                 onClick={() => void enableAudio()}
-                className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-900 transition-colors hover:bg-amber-50 shadow-xs"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-medium text-amber-900 shadow-xs transition-colors hover:bg-amber-50"
                 data-testid="enable-sound-button"
                 aria-label="Enable sound alerts for new emergency SOS"
               >
-                <span aria-hidden="true">🔊</span> Enable sound alerts
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="h-3.5 w-3.5 shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M11 5L6 9H2v6h4l5 4V5z" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                </svg>
+                Enable sound alerts
               </button>
             </div>
           )}
@@ -443,31 +471,31 @@ function StaffDashboard({ role }: { role: 'security' | 'icc' | 'admin' }) {
         <div
           data-testid="new-emergency-alert"
           role="alert"
-          className="flex items-center justify-between rounded-xl border border-red-300 bg-red-50 p-4 shadow-sm"
+          className="flex flex-col justify-between gap-3 rounded-xl border border-red-300 bg-red-50 p-4 shadow-sm sm:flex-row sm:items-center"
         >
-          <div className="flex items-center gap-3">
-            <span className="flex h-3 w-3 shrink-0 rounded-full bg-red-600 animate-ping" />
+          <div className="flex items-start gap-3 sm:items-center">
+            <span className="mt-1 flex h-3 w-3 shrink-0 rounded-full bg-red-600 animate-ping sm:mt-0" />
             <div>
               <p className="text-sm font-semibold text-red-900">
-                🚨 {newEmergencyAlert.count}{' '}
+                {newEmergencyAlert.count}{' '}
                 {newEmergencyAlert.count === 1
                   ? 'new emergency incident'
                   : 'new emergency incidents'}{' '}
-                reported!
+                reported
               </p>
-              <p className="text-xs text-red-700">
+              <p className="mt-0.5 text-xs text-red-700">
                 Immediate response required. Ref: {newEmergencyAlert.refs.join(', ')}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <Link to="/incidents">
               <Button size="sm">Go to Incident Queue</Button>
             </Link>
             <button
               type="button"
               onClick={() => setNewEmergencyAlert(null)}
-              className="rounded-lg p-1 text-xs font-semibold text-red-700 hover:bg-red-100"
+              className="rounded-lg px-2 py-1 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100"
               aria-label="Dismiss new emergency alert banner"
             >
               Dismiss
@@ -488,9 +516,11 @@ function StaffDashboard({ role }: { role: 'security' | 'icc' | 'admin' }) {
               and update case lifecycles.
             </p>
           </div>
-          <div className="flex shrink-0 gap-3">
-            <Link to="/incidents">
-              <Button size="lg">Take action toward incidents</Button>
+          <div className="flex w-full shrink-0 sm:w-auto">
+            <Link to="/incidents" className="w-full sm:w-auto">
+              <Button size="lg" className="w-full sm:w-auto">
+                Take action toward incidents
+              </Button>
             </Link>
           </div>
         </div>
@@ -578,14 +608,52 @@ function StaffDashboard({ role }: { role: 'security' | 'icc' | 'admin' }) {
                       </span>
                     )}
                   </div>
-                  <div className="text-ink-500 mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                    <span>📍 {incident.location.name}</span>
-                    <span>🕒 {relativeTime(incident.submitted_at)}</span>
-                    <span>{incident.is_assigned ? '👤 Assigned' : '⚪ Unassigned'}</span>
+                  <div className="text-ink-500 mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                    <span className="inline-flex items-center gap-1">
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        className="text-ink-400 h-3.5 w-3.5 shrink-0"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10z" />
+                        <circle cx="12" cy="11" r="2" />
+                      </svg>
+                      {incident.location.name}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        className="text-ink-400 h-3.5 w-3.5 shrink-0"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 7v5l3 2" />
+                      </svg>
+                      {relativeTime(incident.submitted_at)}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        aria-hidden="true"
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          incident.is_assigned ? 'bg-emerald-500' : 'bg-ink-300'
+                        }`}
+                      />
+                      {incident.is_assigned ? 'Assigned' : 'Unassigned'}
+                    </span>
                   </div>
                 </div>
                 <div className="shrink-0">
-                  <Link to="/incidents">
+                  <Link to="/incidents" state={{ selectedRef: incident.public_ref }}>
                     <Button variant="secondary" size="sm">
                       View incident
                     </Button>

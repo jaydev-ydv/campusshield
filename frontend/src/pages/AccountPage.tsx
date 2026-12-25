@@ -72,7 +72,7 @@ export function AccountPage() {
               </dd>
             </div>
           </dl>
-          <p className="text-ink-500 mt-4 text-xs leading-relaxed">
+          <p className="border-ink-100 text-ink-500 mt-4 border-t pt-4 text-xs leading-relaxed">
             Your role is set by your institution and read from the CampusShield database on
             every request. It is not something this browser can change.
           </p>

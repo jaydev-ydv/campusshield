@@ -12,7 +12,6 @@ import { EmergencyConfirmationPage } from './pages/EmergencyConfirmationPage'
 import { IncidentsPage } from './pages/IncidentsPage'
 import { LoginPage } from './pages/LoginPage'
 import { MyReportsPage } from './pages/MyReportsPage'
-import { RegisterPage } from './pages/RegisterPage'
 import { NotificationsPage } from './pages/NotificationsPage'
 import { ReportConfirmationPage } from './pages/ReportConfirmationPage'
 import { ReportDetailPage } from './pages/ReportDetailPage'
@@ -54,14 +53,7 @@ export function AppRoutes() {
           </PublicOnlyRoute>
         }
       />
-      <Route
-        path="/register"
-        element={
-          <PublicOnlyRoute>
-            <RegisterPage />
-          </PublicOnlyRoute>
-        }
-      />
+      <Route path="/register" element={<Navigate to="/login" replace />} />
       <Route path="/check-report" element={<AnonymousReportPage />} />
       <Route
         path="/dashboard"

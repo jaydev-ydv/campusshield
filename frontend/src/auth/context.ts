@@ -8,7 +8,7 @@
 import { createContext } from 'react'
 import type { User } from 'firebase/auth'
 
-import type { AccountIdentity, createApi } from '../lib/api'
+import type { AccountIdentity, UserRole, createApi } from '../lib/api'
 
 export type AuthStatus =
   | 'initialising'
@@ -34,8 +34,7 @@ export interface AuthContextValue {
   account: AccountIdentity | null
   /** Set when the shell itself cannot work, not when a form was filled in wrong. */
   error: string | null
-  signIn: (email: string, password: string) => Promise<void>
-  signUp: (email: string, password: string, name?: string) => Promise<void>
+  signIn: (email: string, password: string, expectedRole?: UserRole) => Promise<void>
   logout: () => Promise<void>
   /** Provision the application account for the current Firebase user. */
   provision: () => Promise<AccountIdentity>

@@ -131,7 +131,7 @@ export function ReportDetailPage() {
           <>
             <header>
               <p className="text-ink-500 font-mono text-sm">{report.public_ref}</p>
-              <h1 className="text-ink-900 mt-1 text-2xl font-semibold tracking-tight">
+              <h1 className="text-ink-900 mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
                 {report.category?.label ?? 'Uncategorised'}
               </h1>
               <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -193,12 +193,21 @@ export function ReportDetailPage() {
               <h2 id="timeline-heading" className="text-ink-900 text-sm font-medium">
                 Status timeline
               </h2>
-              <ol className="mt-3 space-y-3">
+              <ol className="mt-4 space-y-4">
                 {report.status_history.map((entry, index) => (
                   <li
                     key={`${entry.status}-${entry.changed_at}`}
-                    className="border-ink-200 border-l-2 pl-4"
+                    className="border-ink-200 relative border-l-2 pl-5"
                   >
+                    <span
+                      aria-hidden="true"
+                      className={[
+                        'absolute top-1.5 -left-[5px] h-2 w-2 rounded-full ring-2 ring-white',
+                        index === report.status_history.length - 1
+                          ? 'bg-brand-600'
+                          : 'bg-ink-300',
+                      ].join(' ')}
+                    />
                     <p className="text-ink-900 text-sm font-medium">
                       {STATUS_LABELS[entry.status]}
                     </p>

@@ -54,12 +54,12 @@ describe('ProtectedRoute', () => {
     })
 
     expect(
-      await screen.findByRole('heading', { name: /finish setting up your account/i }),
+      await screen.findByRole('heading', { name: /complete campus sign-in/i }),
     ).toBeInTheDocument()
     expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument()
   })
 
-  it('provisions the account from the setup gate', async () => {
+  it('provisions the account from the activation gate', async () => {
     const user = userEvent.setup()
     setCurrentUser(makeUser())
     const fetchStub = createFetchStub({
@@ -73,9 +73,7 @@ describe('ProtectedRoute', () => {
     })
     renderWithAuth(<AppRoutes />, { route: '/dashboard', fetchImpl: fetchStub })
 
-    await user.click(
-      await screen.findByRole('button', { name: /create my campusshield account/i }),
-    )
+    await user.click(await screen.findByRole('button', { name: /activate student access/i }))
 
     expect(await screen.findByRole('heading', { name: /your overview/i })).toBeInTheDocument()
   })
@@ -100,15 +98,14 @@ describe('ProtectedRoute', () => {
     expect(await screen.findByRole('heading', { name: /your overview/i })).toBeInTheDocument()
   })
 
-  it('lets a signed-out visitor reach sign-in and registration', async () => {
+  it('redirects /register to sign-in when signed out', async () => {
     const { unmount } = renderWithAuth(<AppRoutes />, { route: '/login' })
     expect(await screen.findByRole('heading', { name: /^sign in$/i })).toBeInTheDocument()
     unmount()
 
     renderWithAuth(<AppRoutes />, { route: '/register' })
-    expect(
-      await screen.findByRole('heading', { name: /create your account/i }),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /^sign in$/i })).toBeInTheDocument()
+    expect(screen.queryByText(/create an account/i)).not.toBeInTheDocument()
   })
 
   it('returns the user to where they were headed after signing in', async () => {

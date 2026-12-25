@@ -135,9 +135,10 @@ export function IncidentMap({
     const instance = L.map(container.current, {
       center: PRESIDENCY_DEFAULT_CENTER,
       zoom: PRESIDENCY_DEFAULT_ZOOM,
-      zoomControl: true,
+      zoomControl: false,
       scrollWheelZoom: false,
     })
+    L.control.zoom({ position: 'bottomright' }).addTo(instance)
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '© OpenStreetMap contributors',
@@ -264,7 +265,11 @@ export function IncidentMap({
       `
 
       marker.bindTooltip(tooltipText, { direction: 'top' })
-      marker.bindPopup(popupHtml)
+      marker.bindPopup(popupHtml, {
+        maxWidth: 260,
+        autoPanPaddingTopLeft: L.point(16, 16),
+        autoPanPaddingBottomRight: L.point(56, 24),
+      })
       marker.on('click', () => onSelect(incident.public_ref))
       marker.on('keypress', () => onSelect(incident.public_ref))
       layer.addLayer(marker)

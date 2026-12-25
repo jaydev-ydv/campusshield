@@ -56,11 +56,11 @@ export function Textarea({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
         className={[
-          'w-full rounded-lg border px-3 py-2.5 text-base leading-relaxed',
-          'placeholder:text-ink-400 bg-white transition-colors duration-150',
+          'w-full rounded-lg border px-3 py-2.5 text-base leading-relaxed shadow-xs',
+          'placeholder:text-ink-400 bg-white transition-colors duration-150 focus:ring-2 focus:outline-none',
           error
-            ? 'border-red-400 focus:border-red-500'
-            : 'border-ink-300 focus:border-brand-500',
+            ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
+            : 'border-ink-300 hover:border-ink-400 focus:border-brand-500 focus:ring-brand-500/20',
           className,
         ]
           .filter(Boolean)

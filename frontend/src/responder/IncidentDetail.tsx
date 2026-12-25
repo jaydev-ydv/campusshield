@@ -84,9 +84,9 @@ export function IncidentDetailPanel({
 
   return (
     <article className="space-y-5" aria-labelledby="incident-heading">
-      <header className="space-y-2">
+      <header className="border-ink-100 space-y-2 border-b pb-4">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 id="incident-heading" className="text-ink-900 text-lg font-medium">
+          <h2 id="incident-heading" className="text-ink-900 font-mono text-lg font-semibold">
             {incident.public_ref}
           </h2>
           {incident.is_emergency && (
@@ -115,7 +115,7 @@ export function IncidentDetailPanel({
       )}
 
       <section aria-labelledby="where-heading" className="space-y-1.5">
-        <h3 id="where-heading" className="text-ink-900 text-sm font-medium">
+        <h3 id="where-heading" className="text-ink-900 text-sm font-semibold">
           Where
         </h3>
         <ul className="text-ink-700 space-y-1 text-sm leading-relaxed">
@@ -161,8 +161,11 @@ export function IncidentDetailPanel({
         )}
       </section>
 
-      <section aria-labelledby="when-heading" className="space-y-1">
-        <h3 id="when-heading" className="text-ink-900 text-sm font-medium">
+      <section
+        aria-labelledby="when-heading"
+        className="border-ink-100 space-y-1 border-t pt-4"
+      >
+        <h3 id="when-heading" className="text-ink-900 text-sm font-semibold">
           When
         </h3>
         <p className="text-ink-700 text-sm">
@@ -172,8 +175,11 @@ export function IncidentDetailPanel({
       </section>
 
       {incident.location_signal && incident.location_signal.resolution !== 'approximate' && (
-        <section aria-labelledby="signal-heading" className="space-y-1">
-          <h3 id="signal-heading" className="text-ink-900 text-sm font-medium">
+        <section
+          aria-labelledby="signal-heading"
+          className="border-ink-100 space-y-1.5 border-t pt-4"
+        >
+          <h3 id="signal-heading" className="text-ink-900 text-sm font-semibold">
             Location check
           </h3>
           <p className="text-ink-700 text-sm">
@@ -196,12 +202,15 @@ export function IncidentDetailPanel({
         </section>
       )}
 
-      <section aria-labelledby="account-heading" className="space-y-1">
-        <h3 id="account-heading" className="text-ink-900 text-sm font-medium">
+      <section
+        aria-labelledby="account-heading"
+        className="border-ink-100 space-y-2 border-t pt-4"
+      >
+        <h3 id="account-heading" className="text-ink-900 text-sm font-semibold">
           What was reported
         </h3>
         {incident.narrative_available ? (
-          <p className="text-ink-700 text-sm leading-relaxed whitespace-pre-wrap">
+          <p className="border-ink-200/80 bg-ink-50/70 text-ink-800 rounded-lg border p-3.5 text-sm leading-relaxed whitespace-pre-wrap">
             {incident.narrative}
           </p>
         ) : (
@@ -211,8 +220,11 @@ export function IncidentDetailPanel({
         )}
       </section>
 
-      <section aria-labelledby="evidence-heading" className="space-y-2">
-        <h3 id="evidence-heading" className="text-ink-900 text-sm font-medium">
+      <section
+        aria-labelledby="evidence-heading"
+        className="border-ink-100 space-y-2 border-t pt-4"
+      >
+        <h3 id="evidence-heading" className="text-ink-900 text-sm font-semibold">
           Evidence
         </h3>
         <EvidenceViewer
@@ -265,8 +277,11 @@ export function IncidentDetailPanel({
         )}
       </Alert>
 
-      <section aria-labelledby="actions-heading" className="space-y-3">
-        <h3 id="actions-heading" className="text-ink-900 text-sm font-medium">
+      <section
+        aria-labelledby="actions-heading"
+        className="border-ink-100 space-y-3 border-t pt-4"
+      >
+        <h3 id="actions-heading" className="text-ink-900 text-sm font-semibold">
           Actions
         </h3>
 

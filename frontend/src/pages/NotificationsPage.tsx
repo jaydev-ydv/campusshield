@@ -130,9 +130,12 @@ function NotificationRow({
   return (
     <Card
       as="article"
-      className={['p-4 sm:p-5', unread ? 'border-brand-200 bg-brand-50/40' : ''].join(' ')}
+      className={[
+        'p-4 transition-shadow duration-150 hover:shadow-sm sm:p-5',
+        unread ? 'border-brand-200 bg-brand-50/40' : '',
+      ].join(' ')}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             {unread && (

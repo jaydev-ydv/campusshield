@@ -130,7 +130,7 @@ export function MyReportsPage() {
                     state={{ reference: report.public_ref, accessToken: report.access_token }}
                     className="block"
                   >
-                    <Card className="hover:border-brand-300 p-4 transition-colors sm:p-5">
+                    <Card className="hover:border-brand-300 p-4 transition-all duration-150 hover:shadow-sm sm:p-5">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                           <p className="text-ink-900 font-mono text-sm font-semibold">
@@ -160,7 +160,7 @@ function ReportRow({ report }: { report: ReportSummary }) {
 
   return (
     <Link to={`/reports/${report.public_ref}`} className="block">
-      <Card className="hover:border-brand-300 p-4 transition-colors sm:p-5">
+      <Card className="hover:border-brand-300 p-4 transition-all duration-150 hover:shadow-sm sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-ink-900 font-mono text-sm font-semibold">{report.public_ref}</p>
@@ -182,7 +182,7 @@ function ReportRow({ report }: { report: ReportSummary }) {
           </div>
         </div>
 
-        <dl className="text-ink-600 mt-3 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-3">
+        <dl className="border-ink-100 text-ink-600 mt-3 grid gap-x-6 gap-y-1.5 border-t pt-3 text-xs sm:grid-cols-3">
           <div>
             <dt className="inline text-ink-500">Where: </dt>
             <dd className="inline">{report.location.name}</dd>

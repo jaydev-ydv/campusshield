@@ -101,7 +101,7 @@ export function TriagePanel({
                   </label>
                   <select
                     id="override-category"
-                    className="border-ink-300 rounded-md border px-2 py-1.5 text-sm"
+                    className="border-ink-300 hover:border-ink-400 focus:border-brand-500 focus:ring-brand-500/20 min-h-9 rounded-lg border bg-white px-3 py-1.5 text-sm shadow-xs transition-colors focus:ring-2 focus:outline-none"
                     defaultValue=""
                     onChange={(event) => {
                       const value = Number(event.target.value)
