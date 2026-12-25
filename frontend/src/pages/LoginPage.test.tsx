@@ -250,6 +250,29 @@ describe('LoginPage', () => {
     })
   })
 
+  it('toggles password visibility with the eye icon button', async () => {
+    const user = userEvent.setup()
+    renderWithAuth(<LoginPage />, { route: '/login' })
+
+    const passwordInput = screen.getByLabelText(/password/i)
+    const toggle = screen.getByRole('button', { name: /show typed characters/i })
+
+    expect(passwordInput).toHaveAttribute('type', 'password')
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+
+    await user.type(passwordInput, 'my-secret')
+    await user.click(toggle)
+
+    expect(passwordInput).toHaveAttribute('type', 'text')
+    expect(screen.getByRole('button', { name: /hide typed characters/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    await user.click(screen.getByRole('button', { name: /hide typed characters/i }))
+    expect(passwordInput).toHaveAttribute('type', 'password')
+  })
+
   it('is reachable by keyboard alone', async () => {
     const user = userEvent.setup()
     renderWithAuth(<LoginPage />, { route: '/login' })
@@ -259,6 +282,8 @@ describe('LoginPage', () => {
     expect(email).toHaveFocus()
     await user.tab()
     expect(screen.getByLabelText(/password/i)).toHaveFocus()
+    await user.tab()
+    expect(screen.getByRole('button', { name: /show typed characters/i })).toHaveFocus()
     await user.tab()
     expect(screen.getByRole('button', { name: /sign in as student/i })).toHaveFocus()
   })
