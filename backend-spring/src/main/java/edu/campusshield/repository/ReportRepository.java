@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -19,6 +20,7 @@ public interface ReportRepository extends JpaRepository<ReportEntity, UUID> {
 
     boolean existsByPublicRef(String publicRef);
 
+    @EntityGraph(attributePaths = {"category", "location", "location.zone"})
     @Query("""
             SELECT r FROM ReportEntity r
             JOIN ReportAttributionEntity a ON a.reportId = r.reportId
@@ -27,6 +29,7 @@ public interface ReportRepository extends JpaRepository<ReportEntity, UUID> {
             """)
     List<ReportEntity> findOwnedByUser(@Param("userId") UUID userId, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"category", "location", "location.zone"})
     @Query("""
             SELECT r FROM ReportEntity r
             JOIN ReportCategoryEntity c ON c.categoryId = r.declaredCategoryId
@@ -36,6 +39,22 @@ public interface ReportRepository extends JpaRepository<ReportEntity, UUID> {
             ORDER BY r.isEmergency DESC, r.isOngoing DESC, r.submittedAt DESC
             """)
     List<ReportEntity> findVisibleIncidents(
+            @Param("role") UserRole role,
+            @Param("isAdmin") boolean isAdmin,
+            @Param("closedStatuses") Collection<ReportStatus> closedStatuses,
+            @Param("hasStatusFilter") boolean hasStatusFilter,
+            @Param("statuses") Collection<ReportStatus> statuses,
+            Pageable pageable);
+
+    @Query("""
+            SELECT r.reportId FROM ReportEntity r
+            JOIN ReportCategoryEntity c ON c.categoryId = r.declaredCategoryId
+            WHERE r.currentStatus NOT IN :closedStatuses
+              AND (:isAdmin = true OR c.routesToRole = :role OR r.isEmergency = true)
+              AND (:hasStatusFilter = false OR r.currentStatus IN :statuses)
+            ORDER BY r.isEmergency DESC, r.isOngoing DESC, r.submittedAt DESC
+            """)
+    List<UUID> findVisibleIncidentIds(
             @Param("role") UserRole role,
             @Param("isAdmin") boolean isAdmin,
             @Param("closedStatuses") Collection<ReportStatus> closedStatuses,

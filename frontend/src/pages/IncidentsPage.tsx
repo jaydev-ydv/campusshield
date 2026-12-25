@@ -162,11 +162,27 @@ export function IncidentsPage() {
     }
 
     fetchQueue()
-    const timer = window.setInterval(fetchQueue, POLL_INTERVAL_MS)
+    const timer = window.setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        fetchQueue()
+      }
+    }, POLL_INTERVAL_MS)
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchQueue()
+      }
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibilityChange)
+    }
 
     return () => {
       cancelled = true
       window.clearInterval(timer)
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibilityChange)
+      }
     }
   }, [api, queueNonce, statusFilter, playEmergencyAlert])
 

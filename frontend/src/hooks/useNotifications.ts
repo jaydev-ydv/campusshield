@@ -7,10 +7,8 @@ const POLL_INTERVAL_MS = 10_000
 /**
  * The caller's unread notification count, refreshed on an interval.
  *
- * Polling, not a push subscription — no Firebase Cloud Messaging is configured
- * in this deployment, so a periodic `GET /notifications` is the whole delivery
- * mechanism there is. `limit=1` keeps each poll cheap; only `unread_count`,
- * computed server-side over the full set, is read from the response.
+ * Polling is paused while the browser tab is hidden and resumes immediately
+ * when focus returns, avoiding wasted API calls on background tabs.
  */
 export function useUnreadCount(): { unreadCount: number; refresh: () => void } {
   const { api, status } = useAuth()
@@ -31,17 +29,32 @@ export function useUnreadCount(): { unreadCount: number; refresh: () => void } {
           if (!cancelled) setUnreadCount(result.unread_count)
         })
         .catch(() => {
-          // A failed poll leaves the last-known count on screen rather than
-          // resetting to zero — a transient network blip should not read as
-          // "everything is read."
+          // Keep the last-known count on transient network blips.
         })
     }
 
     poll()
-    const timer = window.setInterval(poll, POLL_INTERVAL_MS)
+    const timer = window.setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        poll()
+      }
+    }, POLL_INTERVAL_MS)
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        poll()
+      }
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibilityChange)
+    }
+
     return () => {
       cancelled = true
       window.clearInterval(timer)
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibilityChange)
+      }
     }
   }, [api, status, nonce])
 

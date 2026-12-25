@@ -246,11 +246,27 @@ function StaffDashboard({ role }: { role: 'security' | 'icc' | 'admin' }) {
 
     fetchIncidents()
 
-    const intervalId = setInterval(fetchIncidents, POLL_INTERVAL_MS)
+    const intervalId = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        fetchIncidents()
+      }
+    }, POLL_INTERVAL_MS)
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchIncidents()
+      }
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibilityChange)
+    }
 
     return () => {
       cancelled = true
       clearInterval(intervalId)
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibilityChange)
+      }
     }
   }, [api, playEmergencyAlert, reloadNonce])
 

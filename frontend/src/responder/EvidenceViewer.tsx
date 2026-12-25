@@ -108,7 +108,13 @@ function EvidenceImage({ evidenceId, label }: { evidenceId: string; label: strin
 
   return (
     <figure className="border-ink-200 overflow-hidden rounded-lg border bg-white">
-      <img src={objectUrl} alt={label} className="max-h-96 w-full bg-black object-contain" />
+      <img
+        src={objectUrl}
+        alt={label}
+        loading="lazy"
+        decoding="async"
+        className="max-h-96 w-full bg-black object-contain"
+      />
       <figcaption className="text-ink-500 px-3 py-2 text-xs">
         Metadata removed before storage. Visible content is unchanged.
       </figcaption>

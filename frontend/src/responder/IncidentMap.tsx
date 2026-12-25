@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
+import '../lib/leafletSetup'
 
 import type { CampusLocation, IncidentSummary } from '../lib/api'
 

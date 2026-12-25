@@ -81,8 +81,7 @@ function RoleBadge({ role }: { role: keyof typeof ROLE_LABELS }) {
  * no animation or urgency styling of its own; it is the same visual weight
  * whether the count is 1 or 40.
  */
-function NotificationBell() {
-  const { unreadCount } = useUnreadCount()
+function NotificationBell({ unreadCount }: { unreadCount: number }) {
   const hasUnread = unreadCount > 0
 
   return (
@@ -120,6 +119,7 @@ function NotificationBell() {
 
 export function Navigation() {
   const { account, logout } = useAuth()
+  const { unreadCount } = useUnreadCount()
   const [busy, setBusy] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const links = navLinksFor(account?.role)
@@ -188,7 +188,7 @@ export function Navigation() {
           )}
           {account && (
             <div className="border-ink-200 flex items-center gap-2.5 border-l pl-2.5 md:gap-3 md:pl-3">
-              <NotificationBell />
+              <NotificationBell unreadCount={unreadCount} />
               <div className="hidden text-right md:block">
                 <p className="text-ink-800 max-w-[10rem] truncate text-sm font-medium lg:max-w-[16rem]">
                   {account.email}
@@ -205,7 +205,7 @@ export function Navigation() {
         {/* Mobile */}
         {account && (
           <div className="flex items-center gap-2 sm:hidden">
-            <NotificationBell />
+            <NotificationBell unreadCount={unreadCount} />
             <button
               type="button"
               className="border-ink-300 text-ink-700 rounded-lg border p-2"

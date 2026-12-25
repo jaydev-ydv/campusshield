@@ -25,10 +25,13 @@ import edu.campusshield.security.AuthorizationPolicy;
 import edu.campusshield.security.ReportAccessContext;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -129,10 +132,12 @@ public class IncidentService {
 
         List<ReportEntity> reports = reportRepository.findVisibleIncidents(
                 principal.role(), isAdmin, CLOSED_STATUSES, hasFilter, filterList, page);
-        long total = reportRepository.countVisibleIncidents(
-                principal.role(), isAdmin, CLOSED_STATUSES, hasFilter, filterList);
+        long total = reports.size() < limit && offset == 0
+                ? reports.size()
+                : reportRepository.countVisibleIncidents(
+                        principal.role(), isAdmin, CLOSED_STATUSES, hasFilter, filterList);
 
-        List<IncidentRow> rows = reports.stream().map(this::rowFor).toList();
+        List<IncidentRow> rows = rowsFor(reports);
         boolean mappingAvailable = rows.stream().anyMatch(r ->
                 (r.location().getLatitude() != null
                         && r.location().getCoordinateStatus() == CoordinateStatus.VERIFIED)
@@ -288,16 +293,47 @@ public class IncidentService {
 
     private Set<UUID> visibleReportIds(AppPrincipal principal) {
         boolean isAdmin = principal.role() == UserRole.ADMIN;
-        return reportRepository.findVisibleIncidents(
-                        principal.role(),
-                        isAdmin,
-                        CLOSED_STATUSES,
-                        false,
-                        List.of(ReportStatus.SUBMITTED),
-                        PageRequest.of(0, 500))
+        return new HashSet<>(reportRepository.findVisibleIncidentIds(
+                principal.role(),
+                isAdmin,
+                CLOSED_STATUSES,
+                false,
+                List.of(ReportStatus.SUBMITTED),
+                PageRequest.of(0, 500)));
+    }
+
+    private List<IncidentRow> rowsFor(List<ReportEntity> reports) {
+        if (reports.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> reportIds = reports.stream().map(ReportEntity::getReportId).toList();
+
+        Map<UUID, EmergencyDispatchEntity> dispatches = new HashMap<>();
+        for (EmergencyDispatchEntity dispatch : dispatchRepository.findByReportIdInOrderByRaisedAtDesc(reportIds)) {
+            dispatches.putIfAbsent(dispatch.getReportId(), dispatch);
+        }
+
+        Map<UUID, ReportLocationDetailEntity> locationDetails = locationDetailRepository.findAllById(reportIds)
                 .stream()
-                .map(ReportEntity::getReportId)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toMap(ReportLocationDetailEntity::getReportId, Function.identity()));
+
+        Map<UUID, Long> evidenceCounts = new HashMap<>();
+        for (Object[] row : evidenceRepository.countActiveByReportIds(reportIds)) {
+            evidenceCounts.put((UUID) row[0], ((Number) row[1]).longValue());
+        }
+
+        Set<UUID> assignedIds = new HashSet<>(assignmentRepository.findAssignedReportIds(reportIds));
+
+        return reports.stream()
+                .map(report -> new IncidentRow(
+                        report,
+                        report.getLocation(),
+                        report.getCategory(),
+                        dispatches.get(report.getReportId()),
+                        locationDetails.get(report.getReportId()),
+                        evidenceCounts.getOrDefault(report.getReportId(), 0L),
+                        assignedIds.contains(report.getReportId())))
+                .toList();
     }
 
     private IncidentRow rowFor(ReportEntity report) {
